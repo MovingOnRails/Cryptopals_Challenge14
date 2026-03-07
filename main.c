@@ -52,27 +52,26 @@ int BLOCK_SIZE = 16;
 
 int main(){
 
-    int resultLength = 0;
-    unsigned char* encrypted = oracle("",0,&resultLength);
-    unsigned char* decrypted = aes_ecb_decrypt(encrypted,resultLength,key);
-    for(int i=0;i<resultLength;i++){
-        printf("%c",decrypted[i]);
-    }
-    printf("\n");
-    /*int i=16;
+    int i=32;
     bool repeatedPatterFound = false;
     int lastRepeatedPatternStartIndex = -1;
     int ciphertextLength = -1;
     while(!repeatedPatterFound){
         unsigned char* craftedMessage = calloc(i,1);
         memset(craftedMessage,'A',i);
-        unsigned char* ciphertext = oracle(craftedMessage, &ciphertextLength);
+        printf("------------------------------------------");
+        printf("i: %d\n",i);
+        unsigned char* ciphertext = oracle(craftedMessage, i, &ciphertextLength);
+        for(int j=0;j<ciphertextLength;j++){
+            printf("%02x",ciphertext[j]);
+        }
+        printf("\n");
         repeatedPatterFound = findRepeatedPattern(ciphertext, ciphertextLength);
         lastRepeatedPatternStartIndex = findLastRepeatedPatternStartIndex(ciphertext, ciphertextLength);
         i++;
     }
     int startPostMessage = (lastRepeatedPatternStartIndex+16);
-    int postMessageLength = ciphertextLength - startPostMessage;*/
+    int postMessageLength = ciphertextLength - startPostMessage;
     //int ciphertextStartMessageAndPostMessageLength = -1;
     //unsigned char* ciphertextStartMessageAndPostMessage = oracle("",&ciphertextStartMessageAndPostMessageLength);
     //int startMessageLength = ciphertextStartMessageAndPostMessageLength - postMessageLength;
