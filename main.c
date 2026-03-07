@@ -59,7 +59,7 @@ int differingIndex(unsigned char* a, unsigned char* b, int bufferLength){
 }
 
 bool blocksEqual(unsigned char* a, unsigned char* b){
-    return memcmp(a, b, BLOCK_SIZE) == 0;
+    return (memcmp(a, b, BLOCK_SIZE) == 0);
 }
 
 int main(){
@@ -96,9 +96,17 @@ int main(){
         if(previousDifferBlockIndex<currentDifferBlockIndex){
             // The +1 because it's an index, and have to convert to length
             prefixLength = currentDifferBlockIndex-i+1;
+            free(craftedMessage1);
+            free(craftedMessage2);
+            free(ciphertext1);
+            free(ciphertext2);
             break;
         }
         previousDifferBlockIndex = currentDifferBlockIndex;
+        free(craftedMessage1);
+        free(craftedMessage2);
+        free(ciphertext1);
+        free(ciphertext2);
     }
     int complete = -1;
     for(int c=0;c<16;c++){
@@ -127,73 +135,48 @@ int main(){
         }
     }
 
-    /*
-    int i=32;
-    bool repeatedPatterFound = false;
-    int lastRepeatedPatternStartIndex = -1;
-    int ciphertextLength = -1;
-    int dictInLength = -1;
-    while(!repeatedPatterFound){
-        unsigned char* craftedMessage = calloc(i,1);
-        memset(craftedMessage,'A',i);
-        //printf("------------------------------------------");
-        //printf("i: %d\n",i);
-        //unsigned char* ciphertext = oracle(craftedMessage, i, &ciphertextLength);
-        //for(int j=0;j<ciphertextLength;j++){
-        //    printf("%02x",ciphertext[j]);
-        //}
-        //printf("\n");
-        unsigned char* ciphertext = oracle(craftedMessage, i, &ciphertextLength);
-        repeatedPatterFound = findRepeatedPattern(ciphertext, ciphertextLength);
-        lastRepeatedPatternStartIndex = findLastRepeatedPatternStartIndex(ciphertext, ciphertextLength);
-        i++;
-    }
-    int startPostMessage = (lastRepeatedPatternStartIndex+16);
-    int postMessageLength = ciphertextLength - startPostMessage;
-
-    dictInLength = i-1;
-
-    int ciphertextStartMessageAndPostMessageLength = -1;
-    unsigned char* ciphertextStartMessageAndPostMessage = oracle("", 0,&ciphertextStartMessageAndPostMessageLength);
-    int startMessageLength = ciphertextStartMessageAndPostMessageLength - postMessageLength;
-
-
+    // Till here code recovers postMessageLength correctly
+    
     int recoveredCount = 0;
     unsigned char* recovered = calloc(postMessageLength+1,1);
     unsigned char dict[256][BLOCK_SIZE];
+    int dictInLength = complete+BLOCK_SIZE;
     while(recoveredCount < postMessageLength){
         unsigned char* dictIn = calloc(dictInLength,1);
-        memset(dictIn,'A',lastRepeatedPatternStartIndex);
+        memset(dictIn,'A',complete);
         // All good till here
         
         // dictIn+='A'x(BLOCK_SIZE-recoveredCount-1)
         // +'recovered'x recoveredCount or 'recovered' x BLOCKSIZE-1;
 
         int padding = (recoveredCount < BLOCK_SIZE) ? BLOCK_SIZE-recoveredCount-1 : 0;
-        memset(dictIn+lastRepeatedPatternStartIndex,'A',padding);
+        memset(dictIn+complete,'A',padding);
 
         int knownsToCopy = (recoveredCount < BLOCK_SIZE) ? recoveredCount : BLOCK_SIZE-1;
         if(knownsToCopy > 0){
-            memcpy(dictIn+lastRepeatedPatternStartIndex+padding,
+            memcpy(dictIn+complete+padding,
                 recovered+recoveredCount-knownsToCopy,
                 knownsToCopy);
         }
 
-        for(unsigned char j=0;j<256;j++){
-            dictIn[BLOCK_SIZE-1]=j;
+        for(int j=0;j<256;j++){
+            dictIn[complete+BLOCK_SIZE-1]=(unsigned char)j;
             int dictOutLength = -1;
             unsigned char* dictOut = oracle(dictIn, dictInLength, &dictOutLength);
-            memcpy(dict[j],dictOut+lastRepeatedPatternStartIndex,BLOCK_SIZE);
+            memcpy(dict[j],dictOut+prefixLength+complete,BLOCK_SIZE);
+            free(dictOut);
         }
-        unsigned char* challenge = calloc(BLOCK_SIZE,1);
-        memcpy(challenge,dictIn+lastRepeatedPatternStartIndex,15);
+        int challengeSize = complete+BLOCK_SIZE-1;
+        unsigned char* challenge = calloc(challengeSize,1);
+        memset(challenge,'A',complete);
+        memcpy(challenge+complete,dictIn+complete,BLOCK_SIZE-1);
 
         int responseLength = -1;
-        unsigned char* response = oracle(challenge, BLOCK_SIZE-1, &responseLength);
+        unsigned char* response = oracle(challenge, challengeSize-1, &responseLength);
         unsigned char byteFound = 0;
 
         for(int c=0;c<256;c++){
-            if(blocksEqual(dict[c],response+lastRepeatedPatternStartIndex)){
+            if(blocksEqual(dict[c],response+prefixLength+complete)){
                 byteFound = c;
                 break;
             }
@@ -202,7 +185,7 @@ int main(){
         recovered[recoveredCount] = byteFound;
         recoveredCount++;
     }
-    */
+
 
     return 0;
 }
