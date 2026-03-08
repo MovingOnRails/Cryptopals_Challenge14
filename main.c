@@ -170,8 +170,7 @@ int main(){
 
         // The next piece of code works but only for the first block of the postMessage
 
-        int challengeSize = complete+BLOCK_SIZE-recoveredCount-1;
-        int blockIndex = (complete+recoveredCount)/BLOCK_SIZE;
+        int challengeSize = complete+BLOCK_SIZE-(recoveredCount%BLOCK_SIZE)-1;
         unsigned char* challenge = calloc(challengeSize,1);
         memset(challenge,'A',complete+challengeSize);
 
@@ -180,7 +179,7 @@ int main(){
         unsigned char byteFound = 0x00;
 
         for(int c=0;c<256;c++){
-            if(blocksEqual(dict[c],response+prefixLength+complete)){
+            if(blocksEqual(dict[c],response+prefixLength+complete+(recoveredCount/BLOCK_SIZE)*BLOCK_SIZE)){
                 byteFound = c;
                 break;
             }
