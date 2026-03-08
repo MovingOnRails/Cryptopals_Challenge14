@@ -140,10 +140,10 @@ int main(){
     int recoveredCount = 0;
     unsigned char* recovered = calloc(postMessageLength+1,1);
     unsigned char dict[256][BLOCK_SIZE];
-    int dictInLength = complete+BLOCK_SIZE;
+    int dictInLength = complete+BLOCK_SIZE; // DictInLength done correctly
     while(recoveredCount < postMessageLength){
         unsigned char* dictIn = calloc(dictInLength,1);
-        memset(dictIn,'A',complete);
+        memset(dictIn,'A',complete); // DictIn complete done correctly
         // All good till here
         
         // dictIn+='A'x(BLOCK_SIZE-recoveredCount-1)
@@ -158,7 +158,7 @@ int main(){
                 recovered+recoveredCount-knownsToCopy,
                 knownsToCopy);
         }
-
+        // dictIn configured correctly
         for(int j=0;j<256;j++){
             dictIn[complete+BLOCK_SIZE-1]=(unsigned char)j;
             int dictOutLength = -1;
@@ -166,14 +166,18 @@ int main(){
             memcpy(dict[j],dictOut+prefixLength+complete,BLOCK_SIZE);
             free(dictOut);
         }
-        int challengeSize = complete+BLOCK_SIZE-1;
+        // all good till now
+
+        // The next piece of code works but only for the first block of the postMessage
+
+        int challengeSize = complete+BLOCK_SIZE-recoveredCount-1;
+        int blockIndex = (complete+recoveredCount)/BLOCK_SIZE;
         unsigned char* challenge = calloc(challengeSize,1);
-        memset(challenge,'A',complete);
-        memcpy(challenge+complete,dictIn+complete,BLOCK_SIZE-1);
+        memset(challenge,'A',complete+challengeSize);
 
         int responseLength = -1;
-        unsigned char* response = oracle(challenge, challengeSize-1, &responseLength);
-        unsigned char byteFound = 0;
+        unsigned char* response = oracle(challenge, challengeSize, &responseLength);
+        unsigned char byteFound = 0x00;
 
         for(int c=0;c<256;c++){
             if(blocksEqual(dict[c],response+prefixLength+complete)){
